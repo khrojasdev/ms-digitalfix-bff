@@ -7,6 +7,22 @@ spring:
         jwt:
           issuer-uri: https://login.microsoftonline.com/05e8b5a7-b9e0-40d2-9d95-1a1ee52e838a/v2.0
           audiences: 7bcc8174-7f46-4510-b2eb-c52ac3353692
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    client-id: ms-digitalfix-bff
+    consumer:
+      # El panel muestra lo que pasa desde que se abre: empieza por lo mas nuevo.
+      auto-offset-reset: latest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: batch
+      missing-topics-fatal: false
+  mvc:
+    async:
+      # Las conexiones SSE fijan su propio tiempo (CanalEnVivo.DURACION).
+      request-timeout: -1
 server:
   port: ${PUERTO:8080}
 
@@ -39,6 +55,22 @@ digitalfix:
       url: ${NOTIFY_URL:http://localhost:8084}
       timeout-conexion-ms: 2000
       timeout-lectura-ms: 5000
+    rabbitadmin:
+      url: ${RABBITADMIN_URL:http://localhost:8088}
+      timeout-conexion-ms: 2000
+      timeout-lectura-ms: 10000
+    kafkaadmin:
+      url: ${KAFKAADMIN_URL:http://localhost:8089}
+      timeout-conexion-ms: 2000
+      timeout-lectura-ms: 15000
+  # Streaming: el BFF consume los dos topicos y los reenvia al navegador.
+  kafka:
+    habilitado: ${KAFKA_HABILITADO:true}
+    # Un grupo por instancia (difusion): cada BFF tiene sus propias conexiones.
+    grupo: bff-panel-${HOSTNAME:local}
+    topicos:
+      actividad: digitalfix.ordenes.actividad
+      alertas: digitalfix.sla.alertas
 
 management:
   endpoints:

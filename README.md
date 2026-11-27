@@ -11,7 +11,7 @@ Backend for Frontend: valida el token, resuelve empresa y roles, y orquesta a lo
 
 ## Tecnologias
 
-Spring Boot 3, Spring Security (resource server), Spring Data JPA, Oracle, Flyway, OpenFeign
+Spring Boot 3, Spring Security (resource server), RestClient, Spring for Apache Kafka, Server-Sent Events
 
 ## Integrantes
 
@@ -33,12 +33,34 @@ Spring Boot 3, Spring Security (resource server), Spring Data JPA, Oracle, Flywa
 - [`ms-digitalfix-audit`](https://github.com/khrojasdev/ms-digitalfix-audit) - Microservicio
 - [`digitalfix-infra`](https://github.com/khrojasdev/digitalfix-infra) - Infraestructura
 
-## Pendiente por definir
+## Rutas que agrega esta entrega
 
-El documento del caso pide ademas *un microservicio administrador de RabbitMQ y otro de
-Kafka, segun la pauta de cada evaluacion*. Ni la EP1 ni la EP2 los evaluan, asi que no
-existen todavia como repositorios. Cuando la pauta de la evaluacion final los exija se
-agregaran como `ms-digitalfix-rabbit` y `ms-digitalfix-kafka`. La decision del equipo fue esperar la pauta.
+| Ruta | Roles | Hacia |
+|---|---|---|
+| `GET /api/stream/panel` (SSE) | ADMIN, SUPERVISOR, AUDITOR, CLIENTE | Kafka: `digitalfix.ordenes.actividad` y `digitalfix.sla.alertas` |
+| `/api/admin/rabbitmq/**` | ADMIN | ms-digitalfix-rabbitadmin (`/queues`, `/exchanges`, `/bindings`) |
+| `/api/admin/kafka/**` | ADMIN | ms-digitalfix-kafkaadmin (`/topics`, `/consumer-groups`, `/cluster`) |
+| `PUT /api/workorders/{id}/liberacion` | ADMIN, SUPERVISOR, TECNICO | workorders: el tecnico libera la orden con motivo |
+| `PUT /api/workorders/{id}/status` | + CLIENTE | solo para cancelar su orden; workorders valida que sea suya y el estado |
+| `GET /api/reports/en-vivo`, `GET /api/avisos/sla` | como el resto de `/api/reports` y `/api/avisos` | report y notify |
+
+## Panel en vivo (Kafka + SSE)
+
+`streaming.EventosEnVivoListener` consume los dos topicos y `streaming.CanalEnVivo`
+los reparte a las conexiones abiertas:
+
+- Cada instancia del BFF tiene su propio consumer group (`bff-panel-<host>`), asi
+  todas reciben todos los eventos (difusion). report y notify, en cambio,
+  comparten su grupo para repartirse el trabajo.
+- Empieza por lo mas reciente (`auto-offset-reset=latest`); la foto inicial la da
+  `GET /api/reports/en-vivo`.
+- Cada empresa ve solo lo suyo. ADMIN y SUPERVISOR: actividad y alertas. AUDITOR:
+  actividad. CLIENTE: solo sus ordenes, con estado, tecnico y hora (el motivo de
+  una liberacion no se le envia).
+- El frontend abre el canal con `fetch` y el token en `Authorization`; el token
+  nunca va en la URL.
+- Latido cada 25 s, conexion de 30 min (el navegador reconecta) y hasta 5
+  pestanas por usuario (la sexta recibe 429).
 
 ## Tablero
 
