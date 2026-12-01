@@ -5,7 +5,6 @@ import cl.duoc.digitalfix.bff.error.ServicioNoDisponible;
 import cl.duoc.digitalfix.bff.error.SolicitudInvalida;
 import cl.duoc.digitalfix.bff.web.dto.RespuestaError;
 import jakarta.servlet.http.HttpServletRequest;
-import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -79,21 +78,6 @@ public class ManejadorErrores {
         return ResponseEntity.status(e.getStatusCode())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(RespuestaError.de("solicitud_rechazada", e.getReason(), peticion.getRequestURI()));
-    }
-
-    /**
-     * El cliente corto la conexion mientras se le escribia (cerro la pestana,
-     * se fue de la pagina o un intermediario cerro una conexion larga, como
-     * hace el API Gateway con el canal en vivo a los 29 s). No es un fallo del
-     * servidor: no hay a quien responderle, asi que no se escribe nada y solo
-     * queda la traza en debug. Si se dejara al manejador generico, el log se
-     * llenaria de stacktraces y ademas intentaria escribir un JSON de error
-     * sobre una respuesta text/event-stream, que es lo que provocaba el
-     * HttpMessageNotWritableException.
-     */
-    @ExceptionHandler(IOException.class)
-    public void clienteSeFue(IOException e, HttpServletRequest peticion) {
-        log.debug("el cliente cerro la conexion en {}: {}", peticion.getRequestURI(), e.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
