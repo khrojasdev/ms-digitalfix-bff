@@ -157,16 +157,8 @@ public class CanalEnVivo {
             s.emisor().send(evento);
             return true;
         } catch (IOException | IllegalStateException e) {
-            // El navegador se fue (pestana cerrada, red cortada) o un
-            // intermediario corto la conexion. Se saca de la lista y se cierra
-            // el emisor: si no, Spring deja la peticion asincrona en error y
-            // termina en el manejador global, llenando el log de stacktraces.
+            // El navegador se fue (pestana cerrada, red cortada).
             quitar(s);
-            try {
-                s.emisor().complete();
-            } catch (RuntimeException ignorado) {
-                // Ya estaba cerrado: no hay nada que hacer.
-            }
             return false;
         }
     }
