@@ -8,8 +8,14 @@ digitalfix:
       url: http://localhost:9999
     workorders:
       url: http://localhost:9999
+    rabbitadmin:
+      url: http://localhost:9999
+    kafkaadmin:
+      url: http://localhost:9999
   contexto:
     modo-desarrollo: true
     oid-por-defecto: test-oid
     empresa-por-defecto: 1
     roles-por-defecto: Admin
+  kafka:
+    habilitado: false

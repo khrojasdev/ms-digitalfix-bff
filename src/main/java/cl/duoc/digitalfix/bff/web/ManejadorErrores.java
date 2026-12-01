@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -65,6 +66,18 @@ public class ManejadorErrores {
                 .body(RespuestaError.de("ruta_no_encontrada",
                                         "La ruta solicitada no existe en el BFF.",
                                         peticion.getRequestURI()));
+    }
+
+    /**
+     * Rechazos explicitos de un controlador del BFF (por ejemplo, el panel en
+     * vivo sin rol o con demasiadas pestanas). El tipo de contenido va fijo
+     * porque la peticion puede haber pedido text/event-stream.
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<RespuestaError> rechazada(ResponseStatusException e, HttpServletRequest peticion) {
+        return ResponseEntity.status(e.getStatusCode())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(RespuestaError.de("solicitud_rechazada", e.getReason(), peticion.getRequestURI()));
     }
 
     @ExceptionHandler(Exception.class)

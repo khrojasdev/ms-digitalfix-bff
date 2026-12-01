@@ -251,4 +251,51 @@ class AuthorizationMatrixTests {
                         .with(jwt())) // JWT válido pero sin authorities
                 .andExpect(status().isForbidden());
     }
+
+    // --- Casos borde de ordenes y administracion de la mensajeria ---
+
+    @Test
+    void clientePuedePedirLaCancelacionDeSuOrden() throws Exception {
+        // Pasa la seguridad; workorders decide si es suya y si aun se puede.
+        mockMvc.perform(put("/api/workorders/1/status").contentType("application/json")
+                        .content("{\"status\":\"CANCELADA\"}")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"))))
+                .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void tecnicoPuedeLiberarUnaOrden() throws Exception {
+        mockMvc.perform(put("/api/workorders/1/liberacion").contentType("application/json")
+                        .content("{\"motivo\":\"Se averio la camioneta\"}")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_TECNICO"))))
+                .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void clienteNoPuedeLiberarUnaOrden() throws Exception {
+        mockMvc.perform(put("/api/workorders/1/liberacion").contentType("application/json")
+                        .content("{\"motivo\":\"Quiero otro tecnico\"}")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void administracionDeMensajeria_soloAdmin() throws Exception {
+        mockMvc.perform(get("/api/admin/kafka/topics")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isServiceUnavailable());
+        mockMvc.perform(get("/api/admin/rabbitmq/queues")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPERVISOR"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/admin/kafka/topics/digitalfix.ordenes.actividad")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_AUDITOR"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void panelEnVivo_denegadoTecnico() throws Exception {
+        mockMvc.perform(get("/api/stream/panel")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_TECNICO"))))
+                .andExpect(status().isForbidden());
+    }
 }

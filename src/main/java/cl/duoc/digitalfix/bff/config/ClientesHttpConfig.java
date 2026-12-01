@@ -64,6 +64,16 @@ public class ClientesHttpConfig {
         return crearCliente(propiedades.getNotify());
     }
 
+    @Bean
+    public RestClient restClientRabbitadmin(PropiedadesMicroservicios propiedades) {
+        return crearCliente(propiedades.getRabbitadmin());
+    }
+
+    @Bean
+    public RestClient restClientKafkaadmin(PropiedadesMicroservicios propiedades) {
+        return crearCliente(propiedades.getKafkaadmin());
+    }
+
     // --- Métodos Auxiliares ---
 
     private RestClient crearCliente(PropiedadesMicroservicios.Destino destino) {

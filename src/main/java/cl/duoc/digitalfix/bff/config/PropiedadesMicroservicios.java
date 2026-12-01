@@ -11,12 +11,21 @@ public class PropiedadesMicroservicios {
     private Destino auditoria = new Destino();
     private Destino workorders = new Destino();
     private Destino notify = new Destino();
+    // Administracion de la mensajeria (solo ADMIN, ver SecurityConfig).
+    private Destino rabbitadmin = new Destino();
+    private Destino kafkaadmin = new Destino();
 
     public Destino getCatalogo() { return catalogo; }
     public void setCatalogo(Destino catalogo) { this.catalogo = catalogo; }
 
     public Destino getNotify() { return notify; }
     public void setNotify(Destino notify) { this.notify = notify; }
+
+    public Destino getRabbitadmin() { return rabbitadmin; }
+    public void setRabbitadmin(Destino rabbitadmin) { this.rabbitadmin = rabbitadmin; }
+
+    public Destino getKafkaadmin() { return kafkaadmin; }
+    public void setKafkaadmin(Destino kafkaadmin) { this.kafkaadmin = kafkaadmin; }
 
     public Destino getUsuarios() { return usuarios; }
     public void setUsuarios(Destino usuarios) { this.usuarios = usuarios; }

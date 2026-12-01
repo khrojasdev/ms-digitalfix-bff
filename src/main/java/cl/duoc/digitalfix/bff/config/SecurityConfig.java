@@ -2,6 +2,7 @@ package cl.duoc.digitalfix.bff.config;
 
 import cl.duoc.digitalfix.bff.error.JwtAccessDeniedHandler;
 import cl.duoc.digitalfix.bff.error.JwtAuthenticationEntryPoint;
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -50,6 +51,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(authz -> authz
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // El panel en vivo (SSE) termina en un despacho asincrono del
+                        // mismo request ya autorizado; no se vuelve a evaluar.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
 
                         // 1. Endpoints públicos o de salud
                         .requestMatchers("/actuator/health").permitAll()
@@ -60,6 +64,12 @@ public class SecurityConfig {
 
                         // 2.1 Nombres de usuario para la vista de auditoria: mismos roles.
                         .requestMatchers("/api/usuarios/**").hasAnyRole("ADMIN", "AUDITOR")
+
+                        // 1.1 Administracion de la mensajeria (RabbitMQ y Kafka): solo ADMIN.
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                        // 1.2 Panel en vivo (SSE). CanalEnVivo filtra lo que ve cada rol.
+                        .requestMatchers(HttpMethod.GET, "/api/stream/**").hasAnyRole("ADMIN", "SUPERVISOR", "AUDITOR", "CLIENTE")
 
                         // 3. Módulos de Gestión
                         .requestMatchers("/api/dashboard/**", "/api/reports/**").hasAnyRole("ADMIN", "SUPERVISOR")
@@ -81,7 +91,11 @@ public class SecurityConfig {
                         // microservicio revisa ademas que la orden sea suya y que no
                         // la cancele.
                         .requestMatchers(HttpMethod.GET, "/api/workorders/mias").hasRole("TECNICO")
-                        .requestMatchers(HttpMethod.PUT, "/api/workorders/*/status").hasAnyRole("ADMIN", "SUPERVISOR", "TECNICO")
+                        // CLIENTE: solo para cancelar su propia orden antes de que el
+                        // tecnico salga (workorders valida que sea suya y el estado).
+                        .requestMatchers(HttpMethod.PUT, "/api/workorders/*/status").hasAnyRole("ADMIN", "SUPERVISOR", "TECNICO", "CLIENTE")
+                        // El tecnico que no puede seguir libera la orden con un motivo.
+                        .requestMatchers(HttpMethod.PUT, "/api/workorders/*/liberacion").hasAnyRole("ADMIN", "SUPERVISOR", "TECNICO")
                         // Detalle de una orden: el TECNICO tambien (workorders solo le
                         // muestra las suyas). El listado completo sigue cerrado para el.
                         .requestMatchers(HttpMethod.GET, "/api/workorders/*").hasAnyRole("ADMIN", "SUPERVISOR", "CLIENTE", "AUDITOR", "TECNICO")
