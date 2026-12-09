@@ -64,9 +64,23 @@ class CanalEnVivoTest {
     }
 
     @Test
-    void elTecnicoNoSeSuscribeYHayUnLimiteDePestanas() {
-        assertThat(CanalEnVivo.puedeSuscribirse(usuario("oid-tec", 7, "TECNICO"))).isFalse();
+    void elTecnicoSoloRecibeElAvisoDeQueUnaOrdenCambio() throws Exception {
+        assertThat(CanalEnVivo.puedeSuscribirse(usuario("oid-tec", 7, "TECNICO"))).isTrue();
+        CanalEnVivo.Suscripcion tecnico = new CanalEnVivo.Suscripcion(null, usuario("oid-tec", 7, "TECNICO"));
+
+        JsonNode aviso = canal.recortar(tecnico, CanalEnVivo.ACTIVIDAD, json.readTree(actividad(7, "oid-cli", "POR_REASIGNAR")));
+        assertThat(aviso.get("ordenId").asLong()).isEqualTo(5);
+        assertThat(aviso.has("ocurridoEn")).isTrue();
+        assertThat(aviso.has("nota")).isFalse();
+        assertThat(aviso.has("tecnicoNombre")).isFalse();
+        assertThat(aviso.has("creadorId")).isFalse();
+        assertThat(canal.recortar(tecnico, CanalEnVivo.ALERTA, json.readTree(ALERTA))).isNull();
+    }
+
+    @Test
+    void hayUnLimiteDePestanasPorUsuario() {
         assertThat(CanalEnVivo.puedeSuscribirse(usuario("oid-cli", 7, "CLIENTE"))).isTrue();
+        assertThat(CanalEnVivo.puedeSuscribirse(new ContextoUsuario("oid-x", 7L, List.of()))).isFalse();
 
         for (int i = 0; i < CanalEnVivo.MAX_POR_USUARIO; i++) {
             canal.suscribir(usuario("oid-sup", 7, "SUPERVISOR"));

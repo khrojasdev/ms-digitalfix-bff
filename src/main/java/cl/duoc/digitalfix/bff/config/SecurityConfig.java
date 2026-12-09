@@ -68,8 +68,9 @@ public class SecurityConfig {
                         // 1.1 Administracion de la mensajeria (RabbitMQ y Kafka): solo ADMIN.
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-                        // 1.2 Panel en vivo (SSE). CanalEnVivo filtra lo que ve cada rol.
-                        .requestMatchers(HttpMethod.GET, "/api/stream/**").hasAnyRole("ADMIN", "SUPERVISOR", "AUDITOR", "CLIENTE")
+                        // 1.2 Panel en vivo (SSE). CanalEnVivo filtra lo que ve cada rol;
+                        // el TECNICO solo recibe el aviso de que una orden cambio.
+                        .requestMatchers(HttpMethod.GET, "/api/stream/**").hasAnyRole("ADMIN", "SUPERVISOR", "AUDITOR", "CLIENTE", "TECNICO")
 
                         // 3. Módulos de Gestión
                         .requestMatchers("/api/dashboard/**", "/api/reports/**").hasAnyRole("ADMIN", "SUPERVISOR")

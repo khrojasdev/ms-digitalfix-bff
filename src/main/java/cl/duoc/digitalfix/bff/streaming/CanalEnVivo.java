@@ -26,7 +26,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * - AUDITOR: la actividad, sin alertas.
  * - CLIENTE: solo sus ordenes, con lo minimo (estado, tecnico y hora); el
  *   motivo de una liberacion es interno y no se le envia.
- * - TECNICO: no se suscribe (ve sus ordenes en su pantalla).
+ * - TECNICO: solo un aviso de que cambio una orden de su empresa (numero y
+ *   hora, sin datos de la orden). Con eso su pantalla "Mis ordenes" se
+ *   recarga al instante y workorders decide que le muestra: si se la
+ *   asignaron, reasignaron o cancelaron, lo ve sin apretar Actualizar.
  *
  * Un latido cada 25 s mantiene viva la conexion a traves de proxies y
  * detecta las que se cortaron. Cada usuario puede tener hasta
@@ -61,7 +64,7 @@ public class CanalEnVivo {
 
     public static boolean puedeSuscribirse(ContextoUsuario usuario) {
         Suscripcion s = new Suscripcion(null, usuario);
-        return s.gestiona() || s.tiene("AUDITOR") || s.tiene("CLIENTE");
+        return s.gestiona() || s.tiene("AUDITOR") || s.tiene("CLIENTE") || s.tiene("TECNICO");
     }
 
     /** @throws LimiteDeConexiones si el usuario ya tiene demasiadas pestanas abiertas */
@@ -139,6 +142,12 @@ public class CanalEnVivo {
                 minimo.set("tecnicoNombre", evento.get("tecnicoNombre"));
             }
             return minimo;
+        }
+        if (s.tiene("TECNICO")) {
+            ObjectNode aviso = json.createObjectNode();
+            aviso.set("ordenId", evento.get("ordenId"));
+            aviso.set("ocurridoEn", evento.get("ocurridoEn"));
+            return aviso;
         }
         return null;
     }
