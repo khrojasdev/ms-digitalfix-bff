@@ -293,9 +293,8 @@ class AuthorizationMatrixTests {
     }
 
     @Test
-    void panelEnVivo_denegadoTecnico() throws Exception {
-        mockMvc.perform(get("/api/stream/panel")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_TECNICO"))))
-                .andExpect(status().isForbidden());
+    void panelEnVivo_sinTokenNoEntra() throws Exception {
+        mockMvc.perform(get("/api/stream/panel"))
+                .andExpect(status().isUnauthorized());
     }
 }
